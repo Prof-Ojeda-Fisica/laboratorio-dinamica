@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Laboratório de Dinâmica - Prof. Ojeda</title>
+    <style>
+        :root { --bg: #0f0f0f; --card: #1a1a1a; --primary: #3498db; --accent: #f1c40f; --text: #e0e0e0; --danger: #e74c3c; --success: #27ae60; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; display: flex; justify-content: center; }
+        
+        .app-container { width: 95vw; max-width: 1400px; display: flex; flex-direction: column; gap: 10px; }
+        .main-layout { display: grid; grid-template-columns: 260px 1fr 220px; gap: 15px; align-items: start; }
+        
+        .sidebar, .telemetria-lateral { background: var(--card); padding: 15px; border-radius: 12px; border: 1px solid #333; }
+        .input-group { margin-bottom: 8px; }
+        label { display: block; font-size: 0.65em; font-weight: bold; color: var(--accent); margin-bottom: 2px; text-transform: uppercase; }
+        input { width: 90%; padding: 6px; border-radius: 6px; border: 1px solid #333; background: #222; color: #fff; font-weight: bold; }
+        
+        .dado-card { background: #000; padding: 10px; border-radius: 10px; border: 1px solid #333; text-align: center; margin-bottom: 8px; }
+        .dado-label { font-size: 0.6em; color: #888; display: block; text-transform: uppercase; }
+        .dado-valor { font-family: 'Courier New', monospace; font-size: 1.15em; color: var(--accent); font-weight: bold; }
+
+        .canvas-area { display: flex; flex-direction: column; gap: 12px; }
+        .card-central { background: var(--card); padding: 12px; border-radius: 12px; border: 1px solid #333; text-align: center; }
+        
+        /* Container para os gráficos lado a lado */
+        .graficos-container { display: flex; flex-direction: row; gap: 12px; width: 100%; }
+        .graficos-container .card-central { flex: 1; min-width: 0; }
+
+        canvas { background: #fff; border-radius: 8px; width: 100%; display: block; }
+        #cMain { height: 100px; }
+        .grafico { height: 180px; }
+
+        .equacao-container { 
+            margin-top: 8px; font-family: 'Courier New', monospace; font-size: 1.1em; 
+            font-weight: bold; padding: 8px; background: #000; border-radius: 8px; 
+            border: 1px solid #444; display: block; width: 90%; margin: 8px auto 0;
+        }
+
+        .btn { width: 100%; padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; margin-top: 8px; text-transform: uppercase; }
+        .btn-start { background: var(--primary); color: white; }
+        .btn-reset { background: transparent; color: #888; border: 1px solid #444; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div style="border-left: 5px solid var(--primary); padding-left: 15px; margin-bottom: 5px;">
+        <h1 style="margin:0; font-size: 1.6em;">DINÂMICA: ANÁLISE GRÁFICA PANORÂMICA</h1>
+        <small style="color:#666; font-weight: bold;">Prof. João Henrique Ojeda - UFMT</small>
+    </div>
+
+    <div class="main-layout">
+        <div class="sidebar">
+            <div class="input-group"><label>Posição s₀ (m)</label><input type="number" id="s0" value="0"></div>
+            <div class="input-group"><label>Velocidade v₀ (m/s)</label><input type="number" id="v0" value="0"></div>
+            <hr style="border:0; border-top:1px solid #333; margin:10px 0;">
+            <div class="input-group"><label>Massa (kg)</label><input type="number" id="m" value="10"></div>
+            <div class="input-group"><label>Força (N)</label><input type="number" id="f" value="60"></div>
+            <div class="input-group"><label>Atrito (μ)</label><input type="number" id="u" value="0.2" step="0.05"></div>
+            <div class="input-group"><label>Gravidade (m/s²)</label><input type="number" id="g" value="9.8"></div>
+            <button class="btn btn-start" onclick="iniciar()">INICIAR</button>
+            <button class="btn btn-reset" onclick="resetar()">RESETAR</button>
+        </div>
+
+        <div class="canvas-area">
+            <div class="card-central">
+                <canvas id="cMain"></canvas>
+            </div>
+            
+            <div class="graficos-container">
+                <div class="card-central">
+                    <label style="color:#888;">VELOCIDADE (v × t)</label>
+                    <canvas id="cV" class="grafico"></canvas>
+                    <div id="eqV" class="equacao-container" style="color:var(--success)">v = v₀ + at</div>
+                </div>
+
+                <div class="card-central">
+                    <label style="color:#888;">POSIÇÃO (s × t)</label>
+                    <canvas id="cS" class="grafico"></canvas>
+                    <div id="eqS" class="equacao-container" style="color:#e67e22">s = s₀ + v₀t + ½at²</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="telemetria-lateral">
+            <div class="dado-card"><span class="dado-label">Tempo</span><span id="dT" class="dado-valor">0.00s</span></div>
+            <div class="dado-card"><span class="dado-label">Velocidade</span><span id="dV" class="dado-valor">0.00m/s</span></div>
+            <div class="dado-card"><span class="dado-label">Posição</span><span id="dS" class="dado-valor">0.00m</span></div>
+            <div class="dado-card"><span class="dado-label">Aceleração</span><span id="dA" class="dado-valor">0.00m/s²</span></div>
+            <div class="dado-card" style="border-color: var(--danger);"><span class="dado-label" style="color:var(--danger)">F. Atrito</span><span id="dF" class="dado-valor" style="color:var(--danger)">0.00N</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let c1, ctx1, cV, ctxv, cS, ctxs, anim;
+    let px = 0, v = 0, t = 0, a = 0, fat = 0, valS0 = 0, valV0 = 0, hV = [], hS = [];
+
+    window.onload = function() {
+        c1 = document.getElementById('cMain'); ctx1 = c1.getContext('2d');
+        cV = document.getElementById('cV'); ctxv = cV.getContext('2d');
+        cS = document.getElementById('cS'); ctxs = cS.getContext('2d');
+        ajustarCanvas();
+        desenhar();
+    };
+
+    function ajustarCanvas() {
+        c1.width = c1.offsetWidth; c1.height = c1.offsetHeight;
+        cV.width = cV.offsetWidth; cV.height = cV.offsetHeight;
+        cS.width = cS.offsetWidth; cS.height = cS.offsetHeight;
+    }
+
+    function drawArrow(x, y, len, color, label) {
+        if (Math.abs(len) < 5) return;
+        ctx1.strokeStyle = color; ctx1.fillStyle = color; ctx1.lineWidth = 3;
+        let arrowSize = 7;
+        ctx1.beginPath(); ctx1.moveTo(x, y); ctx1.lineTo(x + len, y); ctx1.stroke();
+        ctx1.beginPath(); ctx1.moveTo(x + len, y);
+        ctx1.lineTo(x + len - arrowSize * Math.sign(len), y - arrowSize/2);
+        ctx1.lineTo(x + len - arrowSize * Math.sign(len), y + arrowSize/2);
+        ctx1.fill();
+        ctx1.font = "bold 11px Arial"; ctx1.fillText(label, x + len/2 - 5, y - 8);
+    }
+
+    function desenhar() {
+        ctx1.clearRect(0,0,c1.width,c1.height);
+        ctxv.clearRect(0,0,cV.width,cV.height);
+        ctxs.clearRect(0,0,cS.width,cS.height);
+
+        ctx1.fillStyle = "#ddd"; ctx1.fillRect(0, c1.height-15, c1.width, 15);
+        ctx1.fillStyle = "#3498db"; 
+        let posVisual = (px % (c1.width - 100)) + 40;
+        ctx1.fillRect(posVisual, c1.height-55, 40, 40);
+
+        const fVal = parseFloat(document.getElementById('f').value);
+        drawArrow(posVisual + 40, c1.height-35, fVal/1.5, "#27ae60", "F");
+        if (v > 0 || fVal > fat) drawArrow(posVisual, c1.height-35, -fat/1.5, "#e74c3c", "Fat");
+
+        document.getElementById('dT').innerText = t.toFixed(2) + "s";
+        document.getElementById('dV').innerText = v.toFixed(2) + "m/s";
+        document.getElementById('dS').innerText = (px + valS0).toFixed(2) + "m";
+        document.getElementById('dA').innerText = a.toFixed(2) + "m/s²";
+        document.getElementById('dF').innerText = fat.toFixed(2) + "N";
+
+        ctxv.strokeStyle = "#27ae60"; ctxv.lineWidth = 3; ctxv.beginPath();
+        hV.forEach((val, i) => ctxv.lineTo(10 + i*0.8, cV.height - 20 - val*3)); ctxv.stroke();
+
+        ctxs.strokeStyle = "#e67e22"; ctxs.lineWidth = 3; ctxs.beginPath();
+        hS.forEach((val, i) => ctxs.lineTo(10 + i*0.8, cS.height - 20 - (val)*0.05)); ctxs.stroke();
+    }
+
+    function iniciar() {
+        cancelAnimationFrame(anim);
+        ajustarCanvas();
+        valS0 = parseFloat(document.getElementById('s0').value) || 0;
+        valV0 = parseFloat(document.getElementById('v0').value) || 0;
+        px = 0; v = valV0; t = 0; hV = [valV0]; hS = [valS0];
+        
+        const mVal = parseFloat(document.getElementById('m').value);
+        const fVal = parseFloat(document.getElementById('f').value);
+        const uVal = parseFloat(document.getElementById('u').value);
+        const gVal = parseFloat(document.getElementById('g').value);
+        fat = uVal * mVal * gVal;
+        a = (fVal - fat) / mVal;
+
+        document.getElementById('eqV').innerHTML = `v = ${valV0} + (${a.toFixed(1)})t`;
+        document.getElementById('eqS').innerHTML = `s = ${valS0} + ${valV0}t + ½(${a.toFixed(1)})t²`;
+
+        function rodar() {
+            t += 0.03; v += a * 0.03;
+            if (v < 0) { v = 0; a = 0; }
+            px += v;
+            hV.push(v); hS.push(px + valS0);
+            desenhar();
+            if (hV.length * 0.8 < cV.width - 20) anim = requestAnimationFrame(rodar);
+        }
+        rodar();
+    }
+
+    function resetar() {
+        cancelAnimationFrame(anim);
+        px = 0; v = 0; t = 0; a = 0; hV = []; hS = [];
+        desenhar();
+    }
+</script>
+</body>
+</html>
